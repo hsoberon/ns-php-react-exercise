@@ -31,13 +31,13 @@ echo -e "\n--- Building and starting services ---"
 docker compose -p $PROJECT_NAME $COMPOSE_FILES up -d --build
 
 echo -e "\n--- Seeding database ---"
-docker compose -p $PROJECT_NAME $COMPOSE_FILES exec backend ./seed.sh
+docker compose -p $PROJECT_NAME $COMPOSE_FILES exec -T backend ./seed.sh
 
 echo -e "\n--- Running Backend Tests ---"
-docker compose -p $PROJECT_NAME $COMPOSE_FILES exec backend ./tests.sh
+docker compose -p $PROJECT_NAME $COMPOSE_FILES exec -T backend ./tests.sh
 
 echo -e "\n--- Re-seeding database for E2E tests ---"
-docker compose -p $PROJECT_NAME $COMPOSE_FILES exec backend ./seed.sh
+docker compose -p $PROJECT_NAME $COMPOSE_FILES exec -T backend ./seed.sh
 
 echo -e "\n--- Running Frontend E2E Tests (Playwright) ---"
 docker compose -p $PROJECT_NAME $COMPOSE_FILES exec -T frontend ./tests.sh
