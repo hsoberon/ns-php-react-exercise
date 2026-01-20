@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 
-const BACKEND_URL = process.env.VITE_BACKEND_URL!;
+const BACKEND_URL = process.env.VITE_BACKEND_URL || 'http://localhost:8000';
+console.log('BACKEND_URL', BACKEND_URL);
 
 test('has title and loads transactions table', async ({ page }) => {
   await page.goto('/');
@@ -34,6 +35,30 @@ test('API: GET /api/v1/transactions returns 25 transactions', async ({ request }
   const transactions = await response.json();
   expect(Array.isArray(transactions)).toBeTruthy();
   expect(transactions.length).toBe(25);
+});
+
+test('API: GET /api/v1/transactions/grid returns items and total', async ({ request }) => {
+  const response = await request.get(`${BACKEND_URL}/api/v1/transactions/grid`);
+  expect(response.ok()).toBeTruthy();
+
+  const data = await response.json();
+  expect(data).toHaveProperty('items');
+  expect(data).toHaveProperty('total');
+  expect(Array.isArray(data.items)).toBeTruthy();
+  expect(data.total).toBe(25);
+  expect(data.items.length).toBe(10); // default size=10
+});
+
+test('API: GET /api/v1/transactions/grid with params and returns items and total', async ({ request }) => {
+  const response = await request.get(`${BACKEND_URL}/api/v1/transactions/grid?page=2&size=5&sort_by=amount&sort_order=desc`);
+  expect(response.ok()).toBeTruthy();
+
+  const data = await response.json();
+  expect(data).toHaveProperty('items');
+  expect(data).toHaveProperty('total');
+  expect(Array.isArray(data.items)).toBeTruthy();
+  expect(data.total).toBe(25);
+  expect(data.items.length).toBe(5);
 });
 
 test('API: GET /api/v1/transactions/1 returns Groceries transaction', async ({ request }) => {

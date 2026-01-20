@@ -53,6 +53,24 @@ class ApiTest extends TestCase
         $this->assertCount(25, $data);
     }
 
+    public function testGetTransactionsGridDefaultPagination(): void
+    {
+        $response = $this->client->get('/api/v1/transactions/grid');
+
+        $this->assertEquals(200, $response->getStatusCode());
+
+        $data = json_decode($response->getBody()->getContents(), true);
+        $this->assertIsArray($data);
+        $this->assertArrayHasKey('items', $data);
+        $this->assertArrayHasKey('total', $data);
+        $this->assertIsArray($data['items']);
+        $this->assertIsInt($data['total']);
+        $this->assertEquals(25, $data['total']);
+        $this->assertCount(10, $data['items']); // default size=10
+        $this->assertArrayHasKey('tags', $data['items'][0]);
+        $this->assertArrayHasKey('category', $data['items'][0]);
+    }
+
     public function testGetTransactionsPagination(): void
     {
         $response = $this->client->get('/api/v1/transactions?skip=5&limit=10');

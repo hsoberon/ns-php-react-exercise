@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use Doctrine\ORM\Mapping as ORM;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use DateTime;
 
 #[ORM\Entity]
@@ -32,6 +34,12 @@ class Transaction
     #[ORM\JoinColumn(name: 'category_id', referencedColumnName: 'id', nullable: false)]
     private Category $category;
 
+    #[ORM\ManyToMany(targetEntity: Tag::class, inversedBy: 'transactions')]
+    #[ORM\JoinTable(name: 'transaction_tags')]
+    #[ORM\JoinColumn(name: 'transaction_id', referencedColumnName: 'id', onDelete: 'CASCADE')]
+    #[ORM\InverseJoinColumn(name: 'tag_id', referencedColumnName: 'id', onDelete: 'CASCADE')]
+    private Collection $tags;
+
     #[ORM\Column(type: 'datetime')]
     private DateTime $date;
 
@@ -49,6 +57,7 @@ class Transaction
         $this->date = new DateTime();
         $this->created_at = new DateTime();
         $this->updated_at = new DateTime();
+        $this->tags = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -151,6 +160,43 @@ class Transaction
         return $this->updated_at;
     }
 
+    public function getTags(): Collection
+    {
+        return $this->tags;
+    }
+
+    /**
+     * @param array<int, Tag> $tags
+     */
+    public function setTags(array $tags): self
+    {
+        $this->tags->clear();
+        foreach ($tags as $tag) {
+            $this->addTag($tag);
+        }
+        $this->updated_at = new DateTime();
+        return $this;
+    }
+
+    public function addTag(Tag $tag): self
+    {
+        if (!$this->tags->contains($tag)) {
+            $this->tags->add($tag);
+            $tag->addTransaction($this);
+            $this->updated_at = new DateTime();
+        }
+        return $this;
+    }
+
+    public function removeTag(Tag $tag): self
+    {
+        if ($this->tags->removeElement($tag)) {
+            $tag->removeTransaction($this);
+            $this->updated_at = new DateTime();
+        }
+        return $this;
+    }
+
     public function toArray(): array
     {
         return [
@@ -162,6 +208,10 @@ class Transaction
             'user_id' => $this->user_id,
             'date' => $this->date->format('Y-m-d\TH:i:s\Z'),
             'category_rel' => $this->category->toArray(),
+            'tags_rel' => array_map(
+                fn(Tag $tag) => $tag->toArray(),
+                $this->tags->toArray()
+            ),
         ];
     }
 }
